@@ -161,18 +161,24 @@ p{font:400 16px/1.56 var(--body);color:var(--text);text-wrap:pretty;hyphens:manu
 @keyframes glow{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.2),inset 0 0 18px rgba(255,255,255,.09),0 14px 36px rgba(0,0,0,.4),0 0 44px rgba(232,70,124,.55)}}
 .tap.gone{opacity:0;pointer-events:none;transform:translateX(-50%) scale(1.12)}
 .gbtn.off svg{opacity:.35}
+.tap.pre{visibility:hidden}
+.tap::before{background:radial-gradient(60% 46% at 26% 6%,rgba(255,255,255,.4),transparent 70%),radial-gradient(55% 42% at 78% 102%,rgba(255,188,218,.32),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.13),transparent 46%);box-shadow:inset 1px 1px 1px rgba(255,255,255,.4),inset -1px -1px 1px rgba(255,200,226,.34)}
+.tap span{display:inline-block;position:relative;z-index:1}
+.tap.morph{display:flex;align-items:center;justify-content:center;pointer-events:none}
+.tap:active{transition-duration:.16s}
+.tap i{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(circle at 32% 27%,rgba(255,255,255,.85) 0 6%,rgba(255,255,255,.2) 15%,transparent 31%),radial-gradient(circle,transparent 46%,rgba(186,214,255,.13) 64%,rgba(255,188,224,.34) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 -2px 6px rgba(255,255,255,.28)}
 </style>
 </head>
 <body>
 <main class="page intro" id="page">
   <canvas id="gl"></canvas>
-  <button class="tap gone" id="tap">Tap to Begin</button>
+  <button class="tap pre" id="tap"><span>Tap to Begin</span><i></i></button>
   <div id="ld" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font:italic 14px var(--body);letter-spacing:.08em;z-index:8;pointer-events:none">✦ blooming… ✦</div>
 
   <header class="hdr" id="hdr">
     <div class="kicker">a little christmas appreciation</div>
     <h1>Lilium spp.</h1>
-    <p class="sub">Like this lily, you bring colour, calm, and a little unexpected brightness wherever life gets hectic. Your humour may be delightfully dark, but your heart shows up in the kindest ways.</p>
+    <p class="sub">Like this lily, you bring colour, calm, and a little unexpected brightness wherever life gets hectic. You have a gentle way of making people feel cared for, and your heart shows up in the kindest ways.</p>
   </header>
 
   <div class="side">
@@ -195,7 +201,7 @@ p{font:400 16px/1.56 var(--body);color:var(--text);text-wrap:pretty;hyphens:manu
       <div class="slides">
         <div class="slide on">
           <div class="to">Dear Kavya,</div>
-          <p>Being slightly taller, slightly older, and occasionally a little too committed to dark humour clearly comes with great responsibility. Luckily, you seem to handle it pretty well.</p>
+          <p>Some people make a place feel a little more like home, just by being themselves. You’re definitely one of them, and I hope this season is just as warm and kind to you.</p>
         </div>
         <div class="slide">
           <p>Thank you for looking out for Tushti, for making the everyday MBBS chaos lighter, and for being someone she can laugh with, be herself around, and count on. The teasing is funny; the care behind it means even more.</p>
@@ -265,6 +271,27 @@ const UI = { intro: true, immersive: false, hdrH: 150, dockH: 260 };
     clearTimeout(hintTimer);hint.classList.add('show');
     hintTimer=setTimeout(function(){hint.classList.remove('show')},ms);
   }
+  /* Tap button: glass bubble -> circle -> pill, bouncy keyframes */
+  window.__cueTap=function(){
+    var b=document.getElementById('tap'),t=b.querySelector('span'),bub=b.querySelector('i');
+    b.classList.remove('pre');
+    if(!b.animate)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){b.animate([{opacity:0},{opacity:1}],600);return;}
+    var W=b.offsetWidth,H=b.offsetHeight,D=1900;
+    function k(o,w,h,a){return {offset:o,width:w+'px',height:h+'px',marginBottom:(H-h)/2+'px',padding:'0px 0px 2px',opacity:a,transform:'translateX(-50%)',easing:'cubic-bezier(.45,0,.25,1)'};}
+    b.classList.add('morph');
+    b.animate([
+      k(0,2,2,0), k(.11,16,16,1), k(.18,11,11,1), k(.25,14,14,1),
+      k(.43,H*1.2,H*1.2,1), k(.51,H*.94,H*.94,1), k(.57,H*1.03,H*1.03,1), k(.61,H,H,1),
+      k(.76,W*1.09,H*.86,1), k(.85,W*.96,H*1.08,1), k(.93,W*1.018,H*.975,1), k(1,W,H,1)
+    ],{duration:D}).onfinish=function(){b.classList.remove('morph')};
+    bub.animate([{opacity:1},{opacity:1,offset:.52},{opacity:0,offset:.82},{opacity:0}],{duration:D});
+    t.animate([
+      {opacity:0,filter:'blur(8px)',transform:'scale(.7)'},
+      {opacity:1,filter:'blur(0px)',transform:'scale(1.04)',offset:.7},
+      {opacity:1,filter:'blur(0px)',transform:'scale(1)'}
+    ],{duration:D*.34,delay:D*.66,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'});
+  };
   window.__reveal=function(){
     UI.intro=false;measure();page.classList.remove('intro');
     setTimeout(function(){showHint(4200)},1500);
@@ -892,7 +919,7 @@ void main(){
   function spring(name, goal, w, dt) { const b = body[name]; b[1] += (w * w * (goal - b[0]) - 2 * w * b[1]) * dt; b[0] += b[1] * dt; return b[0]; }
 
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));      // shortest way round a circle
-  let aimed = false, flapPh = 0, flapF = 1.05, flapA = 0.6, clock = 0, age = 0, last = null, appr = null;
+  let cued = false, aimed = false, flapPh = 0, flapF = 1.05, flapA = 0.6, clock = 0, age = 0, last = null, appr = null;
   const smear = [0, 0]; let seen = null;          // on-screen velocity, for the light beam
   layout();
 
@@ -922,6 +949,8 @@ void main(){
     age += dt;
     alloc();
     if (!tapped) { clock += dt; layout(); }
+    // button is born as she reaches the bottom corner, just before she climbs
+    if (!tapped && !cued && clock >= times[(STEPS * 4 / 11) | 0] - 0.25) { cued = true; window.__cueTap(); }
     core = [0, 0.02 * view[1], 0];
 
     const flyPath = tapped ? approach : path, now = tapped ? Math.min(sec, appr.T) : clock;
@@ -1515,7 +1544,7 @@ function frameLoop(now) {
 }
 let intro = createIntro(gl, cv, B.pts, PTS);
 document.getElementById('ld').remove();
-document.getElementById('tap').classList.remove('gone');
+
 requestAnimationFrame(frameLoop);
 }
 requestAnimationFrame(() => setTimeout(main, 50));
